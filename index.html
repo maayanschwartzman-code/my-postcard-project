@@ -1,0 +1,909 @@
+<!DOCTYPE html>
+<html lang="he" dir="rtl">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>גלויות מסביב לעולם</title>
+<link href="https://fonts.googleapis.com/css2?family=Cormorant+Garamond:ital,wght@0,300;0,400;0,600;1,300;1,400;1,600&family=Libre+Baskerville:ital,wght@0,400;0,700;1,400&family=Rubik:wght@300;400;500&display=swap" rel="stylesheet">
+<style>
+*, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+
+:root {
+  --ink: #1a1008;
+  --parchment: #f4ede0;
+  --parchment-dark: #e8dcc8;
+  --gold: #b8954a;
+  --gold-light: #d4b06a;
+  --gold-pale: #f0e0b0;
+  --rust: #8b3a1a;
+  --ocean: #3a6a8a;
+  --ocean-light: #7aaabb;
+  --land: #c8b888;
+  --land-shadow: #a89868;
+}
+
+body {
+  font-family: 'Rubik', sans-serif;
+  background: var(--ink);
+  min-height: 100vh;
+  overflow: hidden;
+  position: relative;
+}
+
+#header {
+  position: fixed;
+  top: 0; left: 0; right: 0;
+  z-index: 100;
+  height: 64px;
+  background: var(--ink);
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  padding: 0 32px;
+  border-bottom: 1px solid rgba(184,149,74,0.35);
+}
+
+#header::after {
+  content: '';
+  position: absolute;
+  bottom: -3px; left: 0; right: 0;
+  height: 2px;
+  background: linear-gradient(90deg, transparent, var(--gold), transparent);
+}
+
+.header-ornament {
+  display: flex;
+  align-items: center;
+  gap: 14px;
+}
+
+.stamp-badge {
+  width: 44px; height: 44px;
+  border: 1.5px solid var(--gold);
+  display: flex; align-items: center; justify-content: center;
+  font-size: 22px;
+  position: relative;
+  background: rgba(184,149,74,0.08);
+}
+.stamp-badge::before {
+  content: '';
+  position: absolute;
+  inset: 3px;
+  border: 1px dashed rgba(184,149,74,0.4);
+  pointer-events: none;
+}
+
+.header-title {
+  font-family: 'Cormorant Garamond', serif;
+  font-size: 26px;
+  font-weight: 600;
+  color: var(--parchment);
+  letter-spacing: 2px;
+}
+
+.header-sub {
+  font-size: 11px;
+  color: var(--gold);
+  letter-spacing: 3px;
+  font-weight: 300;
+  text-transform: uppercase;
+  margin-top: 2px;
+}
+
+.header-line {
+  width: 1px; height: 36px;
+  background: linear-gradient(to bottom, transparent, var(--gold), transparent);
+  opacity: 0.5;
+}
+
+#map-wrap {
+  position: fixed;
+  top: 64px; left: 0; right: 0; bottom: 0;
+  overflow: hidden;
+  background: radial-gradient(ellipse at 50% 60%, #1e3a52 0%, #0e2030 55%, #080f18 100%);
+}
+
+#map-wrap::before {
+  content: '';
+  position: absolute; inset: 0;
+  background-image:
+    radial-gradient(circle, rgba(255,255,255,0.06) 1px, transparent 1px),
+    radial-gradient(circle, rgba(255,255,255,0.04) 1px, transparent 1px);
+  background-size: 50px 50px, 25px 25px;
+  background-position: 0 0, 12px 12px;
+  pointer-events: none;
+}
+
+#world-map {
+  width: 100%; height: 100%;
+  cursor: grab;
+  transition: filter 0.4s;
+}
+#world-map:active { cursor: grabbing; }
+
+#world-map.dimmed {
+  filter: blur(3px) brightness(0.5);
+}
+
+.cpin { cursor: pointer; }
+.cpin .ring {
+  fill: none;
+  stroke: var(--gold-light);
+  stroke-width: 1;
+  opacity: 0;
+  transition: opacity 0.3s;
+}
+.cpin:hover .ring { opacity: 1; }
+.cpin .dot {
+  fill: var(--gold);
+  stroke: var(--parchment);
+  stroke-width: 1.2;
+  transition: r 0.25s cubic-bezier(.34,1.56,.64,1);
+  r: 6px;
+}
+.cpin:hover .dot { r: 9px; }
+.cpin .lbg {
+  fill: rgba(10,8,4,0.85);
+  stroke: var(--gold);
+  stroke-width: 0.5;
+  rx: 3;
+  opacity: 0;
+  transition: opacity 0.2s;
+}
+.cpin .ltxt {
+  fill: var(--gold-pale);
+  font-family: 'Cormorant Garamond', serif;
+  font-size: 11px;
+  letter-spacing: 1.5px;
+  text-anchor: middle;
+  opacity: 0;
+  transition: opacity 0.2s;
+  pointer-events: none;
+}
+.cpin:hover .lbg,
+.cpin:hover .ltxt { opacity: 1; }
+
+#overlay {
+  position: fixed; inset: 0;
+  z-index: 300;
+  display: none;
+  align-items: center;
+  justify-content: center;
+  padding: 24px;
+}
+#overlay.open { display: flex; }
+
+#overlay-bg {
+  position: absolute; inset: 0;
+  background: rgba(8,12,18,0.7);
+  backdrop-filter: blur(6px) saturate(0.7);
+}
+
+#card {
+  position: relative;
+  z-index: 1;
+  width: 680px;
+  max-width: 98vw;
+  background: var(--parchment);
+  box-shadow:
+    0 0 0 1px var(--gold),
+    0 0 0 6px var(--parchment-dark),
+    0 0 0 7px rgba(184,149,74,0.4),
+    0 30px 80px rgba(0,0,0,0.6),
+    0 8px 20px rgba(0,0,0,0.4);
+  animation: cardIn 0.45s cubic-bezier(0.34, 1.4, 0.64, 1) both;
+  transform-origin: center bottom;
+}
+
+@keyframes cardIn {
+  from { transform: translateY(40px) scale(0.92) rotate(-1.5deg); opacity: 0; }
+  to   { transform: translateY(0)    scale(1)    rotate(0deg);    opacity: 1; }
+}
+
+#card::before {
+  content: '';
+  position: absolute; inset: 0;
+  background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='300' height='300'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.9' numOctaves='4' stitchTiles='stitch'/%3E%3C/filter%3E%3Crect width='300' height='300' filter='url(%23n)' opacity='0.035'/%3E%3C/svg%3E");
+  pointer-events: none;
+  z-index: 10;
+}
+
+#card-img {
+  height: 320px;
+  position: relative;
+  overflow: hidden;
+  background: #1a1008;
+}
+
+#card-img-svg {
+  position: absolute; inset: 0;
+  width: 100%; height: 100%;
+  display: none;
+}
+
+#card-img::after {
+  content: '';
+  position: absolute; inset: 0;
+  background: radial-gradient(ellipse at 50% 100%, rgba(10,5,0,0.55) 0%, transparent 70%);
+  pointer-events: none;
+  z-index: 2;
+}
+
+#country-ribbon {
+  position: absolute;
+  bottom: 0; left: 0; right: 0;
+  z-index: 3;
+  display: flex;
+  align-items: flex-end;
+  justify-content: space-between;
+  padding: 18px 22px 16px;
+  background: linear-gradient(to top, rgba(10,5,0,0.8) 0%, transparent 100%);
+}
+
+#country-he {
+  font-family: 'Cormorant Garamond', serif;
+  font-size: 34px;
+  font-weight: 600;
+  color: #fff;
+  letter-spacing: 1px;
+  line-height: 1;
+  text-shadow: 0 2px 12px rgba(0,0,0,0.6);
+}
+
+#country-en {
+  font-family: 'Cormorant Garamond', serif;
+  font-size: 13px;
+  font-weight: 300;
+  color: var(--gold-light);
+  letter-spacing: 4px;
+  text-transform: uppercase;
+  margin-top: 4px;
+}
+
+.corner {
+  position: absolute;
+  width: 28px; height: 28px;
+  z-index: 3;
+  opacity: 0.65;
+}
+.corner svg { width: 100%; height: 100%; }
+.corner.tl { top: 10px; right: 10px; }
+.corner.tr { top: 10px; left: 10px; transform: scaleX(-1); }
+.corner.bl { bottom: 10px; right: 10px; transform: scaleY(-1); }
+.corner.br { bottom: 10px; left: 10px; transform: scale(-1,-1); }
+
+#loader {
+  position: absolute; inset: 0;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 18px;
+  z-index: 5;
+}
+
+.loader-text {
+  font-family: 'Cormorant Garamond', serif;
+  font-size: 15px;
+  font-weight: 300;
+  color: var(--gold-light);
+  letter-spacing: 3px;
+  text-transform: uppercase;
+  animation: pulse 1.5s ease-in-out infinite;
+}
+@keyframes pulse { 0%,100%{opacity:.5} 50%{opacity:1} }
+
+.loader-dots {
+  display: flex; gap: 8px;
+}
+.loader-dots span {
+  width: 6px; height: 6px;
+  border-radius: 50%;
+  background: var(--gold);
+  animation: ldot 1.2s ease-in-out infinite;
+}
+.loader-dots span:nth-child(2) { animation-delay: .2s; }
+.loader-dots span:nth-child(3) { animation-delay: .4s; }
+@keyframes ldot { 0%,80%,100%{transform:scale(.6);opacity:.4} 40%{transform:scale(1.1);opacity:1} }
+
+#card-body {
+  display: flex;
+  min-height: 185px;
+  border-top: 1px solid rgba(184,149,74,0.3);
+  position: relative;
+}
+
+#card-body::after {
+  content: '';
+  position: absolute;
+  top: 20px; bottom: 20px;
+  right: 210px;
+  width: 0;
+  border-left: 1px dashed rgba(184,149,74,0.45);
+}
+
+#card-msg {
+  flex: 1;
+  padding: 22px 24px 22px 22px;
+  position: relative;
+}
+
+#card-msg::before {
+  content: '';
+  position: absolute;
+  top: 42px; bottom: 22px;
+  right: 24px; left: 22px;
+  background: repeating-linear-gradient(
+    to bottom,
+    transparent 0,
+    transparent 27px,
+    rgba(184,149,74,0.18) 27px,
+    rgba(184,149,74,0.18) 28px
+  );
+  pointer-events: none;
+}
+
+.msg-greeting {
+  font-family: 'Cormorant Garamond', serif;
+  font-size: 11px;
+  letter-spacing: 3px;
+  text-transform: uppercase;
+  color: var(--gold);
+  margin-bottom: 10px;
+  font-weight: 400;
+}
+
+.msg-text {
+  font-family: 'Libre Baskerville', serif;
+  font-size: 13.5px;
+  line-height: 2.06;
+  color: #2a1a0a;
+  font-style: italic;
+  position: relative;
+  z-index: 1;
+}
+
+#card-stamp {
+  width: 210px;
+  padding: 18px 18px 18px 22px;
+  display: flex;
+  flex-direction: column;
+  align-items: flex-end;
+  gap: 12px;
+}
+
+.stamp-box {
+  width: 68px; height: 78px;
+  border: 2px solid #2a1a0a;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  font-size: 32px;
+  background: #fff;
+  position: relative;
+  box-shadow: inset 0 0 0 3px #fff, inset 0 0 0 4px #2a1a0a;
+}
+.stamp-box::after {
+  content: '';
+  position: absolute;
+  inset: -7px;
+  border: 2px dashed #2a1a0a;
+  opacity: 0.6;
+  pointer-events: none;
+}
+
+.postmark {
+  width: 76px; height: 76px;
+  border: 2px solid var(--rust);
+  border-radius: 50%;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  transform: rotate(-18deg);
+  color: var(--rust);
+  font-family: 'Cormorant Garamond', serif;
+  text-align: center;
+  line-height: 1.3;
+  opacity: 0.75;
+  flex-shrink: 0;
+}
+.postmark .pm-top { font-size: 7px; letter-spacing: 2px; font-weight: 600; text-transform: uppercase; }
+.postmark .pm-year { font-size: 18px; font-weight: 700; }
+.postmark .pm-bot { font-size: 7px; letter-spacing: 1px; }
+.postmark .pm-line { width: 50px; height: 1px; background: var(--rust); margin: 2px 0; }
+
+.addr-lines {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  width: 100%;
+  margin-top: auto;
+}
+.addr-line {
+  height: 1px;
+  background: rgba(42,26,10,0.25);
+}
+
+#close-btn {
+  position: absolute;
+  top: -14px; left: -14px;
+  width: 34px; height: 34px;
+  border-radius: 50%;
+  background: var(--ink);
+  border: 1.5px solid var(--gold);
+  color: var(--gold);
+  cursor: pointer;
+  display: flex; align-items: center; justify-content: center;
+  font-size: 16px;
+  z-index: 20;
+  transition: background 0.2s, transform 0.2s;
+}
+#close-btn:hover { background: var(--gold); color: var(--ink); transform: scale(1.1); }
+
+#hint {
+  position: fixed;
+  bottom: 28px; left: 50%;
+  transform: translateX(-50%);
+  background: rgba(10,8,4,0.85);
+  border: 1px solid rgba(184,149,74,0.4);
+  color: var(--gold-pale);
+  padding: 9px 22px;
+  font-size: 12px;
+  letter-spacing: 2px;
+  text-transform: uppercase;
+  font-weight: 300;
+  pointer-events: none;
+  animation: hintIn 0.8s 1.2s both;
+  z-index: 50;
+}
+@keyframes hintIn { from{opacity:0;transform:translateX(-50%) translateY(12px)} to{opacity:1;transform:translateX(-50%) translateY(0)} }
+
+#card.closing {
+  animation: cardOut 0.3s ease-in both;
+}
+@keyframes cardOut {
+  to { transform: translateY(30px) scale(0.94); opacity: 0; }
+}
+</style>
+</head>
+<body>
+
+<div id="header">
+  <div class="header-ornament">
+    <div class="stamp-badge">✉</div>
+    <div class="header-line"></div>
+    <div>
+      <div class="header-title">גלויות מסביב לעולם</div>
+      <div class="header-sub">לחצ/י על נקודה לפתיחת גלויה</div>
+    </div>
+  </div>
+  <div class="header-ornament" style="flex-direction:row-reverse">
+    <div class="stamp-badge">🌐</div>
+    <div class="header-line"></div>
+    <div style="text-align:left">
+      <div style="font-family:'Cormorant Garamond',serif;font-size:18px;color:var(--gold-pale);letter-spacing:3px;font-weight:300;">POSTCARDS</div>
+      <div class="header-sub">FROM AROUND THE WORLD</div>
+    </div>
+  </div>
+</div>
+
+<div id="map-wrap">
+  <svg id="world-map" viewBox="0 0 1000 500" xmlns="http://www.w3.org/2000/svg">
+    <rect width="1000" height="500" fill="none"/>
+    <line x1="0" y1="125" x2="1000" y2="125" stroke="rgba(122,170,187,0.12)" stroke-width="0.7"/>
+    <line x1="0" y1="250" x2="1000" y2="250" stroke="rgba(122,170,187,0.20)" stroke-width="1"/>
+    <line x1="0" y1="375" x2="1000" y2="375" stroke="rgba(122,170,187,0.12)" stroke-width="0.7"/>
+    <line x1="250" y1="0" x2="250" y2="500" stroke="rgba(122,170,187,0.10)" stroke-width="0.7"/>
+    <line x1="500" y1="0" x2="500" y2="500" stroke="rgba(122,170,187,0.15)" stroke-width="1"/>
+    <line x1="750" y1="0" x2="750" y2="500" stroke="rgba(122,170,187,0.10)" stroke-width="0.7"/>
+
+    <path d="M60,75 L80,68 L110,65 L155,62 L195,68 L225,72 L248,88 L262,108 L268,132 L265,158 L255,180 L242,205 L228,225 L210,248 L192,265 L172,278 L152,282 L135,275 L118,260 L100,252 L82,238 L70,220 L58,195 L48,165 L44,138 L48,108 L55,90 Z" fill="#b8a870" stroke="#8a7848" stroke-width="1.2"/>
+    <path d="M155,248 L170,265 L178,288 L172,310 L160,318 L148,305 L142,282 L148,262 Z" fill="#b0a068" stroke="#8a7848" stroke-width="0.8"/>
+    <path d="M198,35 L238,28 L268,32 L282,50 L278,70 L258,80 L232,80 L210,68 Z" fill="#9888a8" stroke="#787090" stroke-width="0.8" opacity="0.7"/>
+    <path d="M185,238 L210,232 L225,238 L218,245 L195,248 Z" fill="#b0a068" stroke="#8a7848" stroke-width="0.6" opacity="0.8"/>
+    <path d="M198,288 L220,278 L248,282 L270,298 L285,318 L292,345 L290,375 L280,408 L262,438 L240,450 L218,448 L200,435 L185,412 L178,380 L178,348 L182,318 L190,302 Z" fill="#a89860" stroke="#887840" stroke-width="1.2"/>
+    <path d="M420,65 L445,60 L472,58 L500,60 L522,68 L535,82 L538,100 L530,118 L515,132 L495,142 L472,148 L452,145 L435,135 L424,118 L418,100 L418,82 Z" fill="#b8a870" stroke="#8a7848" stroke-width="1.2"/>
+    <path d="M408,72 L418,68 L422,82 L415,92 L408,88 Z" fill="#b0a068" stroke="#8a7848" stroke-width="0.6" opacity="0.8"/>
+    <path d="M448,42 L462,38 L475,45 L480,62 L472,58 L455,60 Z" fill="#b0a068" stroke="#8a7848" stroke-width="0.8" opacity="0.8"/>
+    <path d="M460,38 L478,32 L490,38 L488,55 L475,58 Z" fill="#b0a068" stroke="#8a7848" stroke-width="0.8" opacity="0.8"/>
+    <path d="M432,175 L455,162 L482,158 L510,162 L535,175 L550,198 L558,225 L558,258 L548,295 L532,335 L512,368 L490,392 L468,402 L448,398 L428,382 L412,350 L402,315 L400,278 L405,242 L415,212 L425,192 Z" fill="#a89860" stroke="#887840" stroke-width="1.2"/>
+    <path d="M548,305 L558,298 L565,315 L562,340 L552,348 L545,332 Z" fill="#a09058" stroke="#887840" stroke-width="0.6" opacity="0.8"/>
+    <path d="M522,58 L568,50 L622,45 L678,42 L730,45 L772,52 L808,62 L840,78 L858,100 L862,125 L855,150 L840,170 L818,185 L792,195 L762,200 L728,198 L698,205 L668,212 L638,208 L612,198 L585,188 L562,178 L542,162 L530,145 L522,125 L518,100 L518,78 Z" fill="#b8a870" stroke="#8a7848" stroke-width="1.2"/>
+    <path d="M535,165 L558,162 L575,170 L582,192 L578,218 L562,228 L545,220 L535,202 L530,182 Z" fill="#b0a068" stroke="#887840" stroke-width="0.8"/>
+    <path d="M632,185 L668,182 L692,190 L705,212 L708,240 L700,268 L685,292 L665,305 L645,298 L630,278 L622,252 L618,225 L622,205 Z" fill="#b0a068" stroke="#887840" stroke-width="1"/>
+    <path d="M728,190 L758,185 L778,195 L788,215 L782,232 L762,238 L742,228 L730,212 Z" fill="#a89860" stroke="#887840" stroke-width="0.8" opacity="0.9"/>
+    <ellipse cx="830" cy="135" rx="12" ry="28" fill="#b0a068" stroke="#8a7848" stroke-width="0.8" transform="rotate(-15 830 135)"/>
+    <ellipse cx="852" cy="115" rx="8" ry="18" fill="#b0a068" stroke="#8a7848" stroke-width="0.8" transform="rotate(-12 852 115)"/>
+    <ellipse cx="680" cy="310" rx="7" ry="10" fill="#a89858" stroke="#887840" stroke-width="0.5" opacity="0.8"/>
+    <path d="M718,305 L762,295 L808,292 L845,298 L870,315 L882,338 L885,365 L875,395 L852,418 L820,428 L785,428 L752,418 L728,398 L712,372 L708,345 Z" fill="#a89858" stroke="#887840" stroke-width="1.2"/>
+    <path d="M878,398 L888,390 L898,398 L898,420 L888,428 L878,420 Z" fill="#a09050" stroke="#887840" stroke-width="0.6" opacity="0.9"/>
+    <path d="M375,55 L395,48 L412,52 L415,65 L400,72 L382,70 Z" fill="#9888a8" stroke="#787090" stroke-width="0.8" opacity="0.7"/>
+  </svg>
+</div>
+
+<div id="overlay">
+  <div id="overlay-bg" onclick="closeCard()"></div>
+  <div id="card">
+    <button id="close-btn" onclick="closeCard()">✕</button>
+    <div id="card-img">
+      <div id="loader">
+        <div class="loader-text">מציירים גלויה</div>
+        <div class="loader-dots"><span></span><span></span><span></span></div>
+      </div>
+      <svg id="card-img-svg" viewBox="0 0 680 320" xmlns="http://www.w3.org/2000/svg" preserveAspectRatio="xMidYMid slice"></svg>
+      <div class="corner tl"><svg viewBox="0 0 28 28" fill="none"><path d="M2 26 L2 2 L26 2" stroke="#d4b06a" stroke-width="1.5" fill="none"/><circle cx="2" cy="2" r="2" fill="#d4b06a"/></svg></div>
+      <div class="corner tr"><svg viewBox="0 0 28 28" fill="none"><path d="M2 26 L2 2 L26 2" stroke="#d4b06a" stroke-width="1.5" fill="none"/><circle cx="2" cy="2" r="2" fill="#d4b06a"/></svg></div>
+      <div class="corner bl"><svg viewBox="0 0 28 28" fill="none"><path d="M2 26 L2 2 L26 2" stroke="#d4b06a" stroke-width="1.5" fill="none"/><circle cx="2" cy="2" r="2" fill="#d4b06a"/></svg></div>
+      <div class="corner br"><svg viewBox="0 0 28 28" fill="none"><path d="M2 26 L2 2 L26 2" stroke="#d4b06a" stroke-width="1.5" fill="none"/><circle cx="2" cy="2" r="2" fill="#d4b06a"/></svg></div>
+      <div id="country-ribbon">
+        <div>
+          <div id="country-he"></div>
+          <div id="country-en"></div>
+        </div>
+      </div>
+    </div>
+    <div id="card-body">
+      <div id="card-msg">
+        <div class="msg-greeting">▸ הודעה מהדרך ◂</div>
+        <div class="msg-text" id="msg-text"></div>
+      </div>
+      <div id="card-stamp">
+        <div class="stamp-box" id="stamp-emoji">🌍</div>
+        <div class="postmark" id="postmark">
+          <div class="pm-top">WORLD</div>
+          <div class="pm-line"></div>
+          <div class="pm-year">2025</div>
+          <div class="pm-line"></div>
+          <div class="pm-bot">POST ★ MAIL</div>
+        </div>
+        <div class="addr-lines">
+          <div class="addr-line"></div>
+          <div class="addr-line" style="width:80%"></div>
+          <div class="addr-line" style="width:55%"></div>
+          <div class="addr-line" style="width:70%"></div>
+        </div>
+      </div>
+    </div>
+  </div>
+</div>
+
+<div id="hint">✦ לחצ/י על נקודה כלשהי במפה ✦</div>
+
+<script>
+const COUNTRIES = [
+  { he:"יפן",       en:"Japan",        x:836, y:138, em:"🇯🇵" },
+  { he:"צרפת",      en:"France",       x:462, y:108, em:"🇫🇷" },
+  { he:"ברזיל",     en:"Brazil",       x:248, y:362, em:"🇧🇷" },
+  { he:"הודו",      en:"India",        x:662, y:232, em:"🇮🇳" },
+  { he:"מצרים",     en:"Egypt",        x:500, y:210, em:"🇪🇬" },
+  { he:"ניו זילנד", en:"New Zealand",  x:888, y:414, em:"🇳🇿" },
+  { he:"אוסטרליה",  en:"Australia",    x:796, y:368, em:"🇦🇺" },
+  { he:"נורבגיה",   en:"Norway",       x:466, y:60,  em:"🇳🇴" },
+  { he:"מקסיקו",    en:"Mexico",       x:168, y:262, em:"🇲🇽" },
+  { he:"קניה",      en:"Kenya",        x:510, y:300, em:"🇰🇪" },
+  { he:"קנדה",      en:"Canada",       x:158, y:128, em:"🇨🇦" },
+  { he:"מרוקו",     en:"Morocco",      x:436, y:190, em:"🇲🇦" },
+  { he:"איסלנד",    en:"Iceland",      x:392, y:60,  em:"🇮🇸" },
+  { he:"תאילנד",    en:"Thailand",     x:750, y:218, em:"🇹🇭" },
+  { he:"ארגנטינה",  en:"Argentina",    x:232, y:432, em:"🇦🇷" },
+  { he:"רוסיה",     en:"Russia",       x:680, y:98,  em:"🇷🇺" },
+];
+
+const MESSAGES = {
+  Japan:       "שלום מארץ השמש העולה! הפרחים פורחים, ההר מחייך — הלוואי הייתם כאן איתי.",
+  France:      "Bonjour מפרובאנס! ריח הלבנדר ממלא את האוויר. הכפר הקטן הזה גנב את ליבי לגמרי.",
+  Brazil:      "Oi מהאמזונס! הג'ונגל כה חי וצבעוני, הציפורים שרות בלי הפסקה. מדהים!",
+  India:       "נמסטה מהטאג' מאהל! השמש עולה מאחורי השיש הלבן — אין מילים לתאר את היופי.",
+  Egypt:       "שלום מהפירמידות! עמדתי לצידן ופתאום הבנתי כמה קטן האדם מול ההיסטוריה.",
+  "New Zealand":"Kia ora! הפיורדים כה עמוקים וירוקים, הטבע נגע בשיא יופיו. שומר טבע אמיתי.",
+  Australia:   "G'day! אולורו באור הדמדומים הוא פשוט קסם. האדמה הכה עתיקה מספרת סיפורים.",
+  Norway:      "Hei! ראיתי הבוקר זוהר צפוני! השמיים נצבעו בירוק וסגול — לא אשכח לעולם.",
+  Mexico:      "¡Hola! שחינו בסנוטה קסומה, המים טורקיז וצלולים כמו בחלום. אמייזינג!",
+  Kenya:       "Jambo! ראינו שחר מעל הסוואנה — פילים, ג'ירפות, ואריות. האפריקה מרגשת.",
+  Canada:      "Hello! הרי הרוקי הם חלום — הכחול הטורקיז של האגם משקף שלגים נצחיים.",
+  Morocco:     "Salam! המדינה בצבעיה, הריחות, הקרמיקה — כל פינה היא פנינה אחרת.",
+  Iceland:     "Halló! הגייזר התפרץ לידי הבוקר, ועמדתי פעור פה. האי הזה חי ונושם!",
+  Thailand:    "Sawadee! המקדש בשקיעה מוזהב, הפרחים מבושמים — שלווה מוחלטת.",
+  Argentina:   "¡Hola! פטגוניה פוצצת את המוח. ההרים האלה לא נראים אמיתיים — אבל הם כאן.",
+  Russia:      "Привет! יער הליבנה בשלג לבן כמו אגדה. הקתדרלה מואירת בצבעים — קסום.",
+};
+
+const SCENES = {
+  Japan: `
+    <defs>
+      <linearGradient id="s" x1="0" y1="0" x2="0" y2="1">
+        <stop offset="0%" stop-color="#d4aac8"/><stop offset="45%" stop-color="#f0c8d8"/><stop offset="100%" stop-color="#ffe0b8"/>
+      </linearGradient>
+    </defs>
+    <rect width="680" height="320" fill="url(#s)"/>
+    <circle cx="580" cy="65" r="48" fill="#ffe8e0" opacity="0.9"/>
+    <circle cx="580" cy="65" r="38" fill="#ffccc0" opacity="0.6"/>
+    <ellipse cx="340" cy="360" rx="450" ry="80" fill="#8090a8"/>
+    <polygon points="220,300 340,88 460,300" fill="#d8dce8" stroke="#b8bcd8" stroke-width="1"/>
+    <polygon points="285,300 340,110 395,300" fill="white" opacity="0.75"/>
+    <polygon points="310,110 340,88 370,110 355,125 325,125" fill="white"/>
+    <ellipse cx="340" cy="285" rx="220" ry="20" fill="#8bbbd4" opacity="0.85"/>
+    <polygon points="320,285 340,190 360,285" fill="#aaccdd" opacity="0.45"/>
+    <rect x="92" y="225" width="7" height="68" fill="#7a5545"/>
+    <circle cx="96" cy="218" r="30" fill="#ffaabf" opacity="0.92"/>
+    <circle cx="82" cy="228" r="20" fill="#ffaabf" opacity="0.72"/>
+    <circle cx="112" cy="232" r="22" fill="#ff90aa" opacity="0.72"/>
+    <rect x="528" y="228" width="7" height="68" fill="#7a5545"/>
+    <circle cx="532" cy="222" r="26" fill="#ffaabf" opacity="0.92"/>
+    <circle cx="520" cy="232" r="18" fill="#ffaabf" opacity="0.72"/>
+    <circle cx="548" cy="235" r="21" fill="#ff90aa" opacity="0.72"/>
+    <rect x="152" y="210" width="9" height="82" fill="#cc3322" rx="2"/>
+    <rect x="195" y="210" width="9" height="82" fill="#cc3322" rx="2"/>
+    <rect x="144" y="207" width="69" height="11" fill="#cc3322" rx="3"/>
+    <rect x="148" y="223" width="61" height="9" fill="#cc3322" rx="2"/>
+    <ellipse cx="180" cy="155" rx="7" ry="3.5" fill="#ffaabf" transform="rotate(-22 180 155)" opacity="0.85"/>
+    <ellipse cx="250" cy="175" rx="5.5" ry="3" fill="#ffaabf" transform="rotate(12 250 175)" opacity="0.75"/>
+    <ellipse cx="410" cy="145" rx="7" ry="3.5" fill="#ff90aa" transform="rotate(-32 410 145)" opacity="0.65"/>
+    <ellipse cx="465" cy="185" rx="6" ry="3" fill="#ffaabf" transform="rotate(18 465 185)" opacity="0.82"/>
+    <ellipse cx="320" cy="132" rx="5" ry="2.5" fill="#ffaabf" transform="rotate(8 320 132)" opacity="0.7"/>
+  `,
+  France: `
+    <defs>
+      <linearGradient id="s" x1="0" y1="0" x2="0" y2="1">
+        <stop offset="0%" stop-color="#e86820"/><stop offset="50%" stop-color="#f0a040"/><stop offset="100%" stop-color="#f8d080"/>
+      </linearGradient>
+    </defs>
+    <rect width="680" height="320" fill="url(#s)"/>
+    <circle cx="180" cy="72" r="52" fill="#ffd870" opacity="0.85"/>
+    <circle cx="180" cy="72" r="42" fill="#ffe890" opacity="0.65"/>
+    <ellipse cx="0" cy="330" rx="260" ry="95" fill="#7a4a7a" opacity="0.95"/>
+    <ellipse cx="340" cy="330" rx="320" ry="88" fill="#8a5a8a" opacity="0.9"/>
+    <ellipse cx="680" cy="330" rx="230" ry="80" fill="#724272" opacity="0.88"/>
+    <ellipse cx="100" cy="250" rx="170" ry="38" fill="#9860a0" opacity="0.8"/>
+    <ellipse cx="450" cy="250" rx="240" ry="35" fill="#a070a8" opacity="0.8"/>
+    <rect x="40" y="220" width="600" height="9" fill="#c070c8" rx="5"/>
+    <rect x="55" y="234" width="570" height="8" fill="#b060b8" rx="4"/>
+    <rect x="70" y="247" width="540" height="7" fill="#a050a8" rx="3.5"/>
+    <rect x="85" y="259" width="510" height="7" fill="#9040a0" rx="3.5"/>
+    <rect x="100" y="271" width="480" height="6" fill="#803898" rx="3"/>
+    <rect x="115" y="282" width="450" height="6" fill="#703090" rx="3"/>
+    <rect x="460" y="162" width="95" height="68" fill="#e8d2a8"/>
+    <polygon points="453,162 560,162 506,122" fill="#b84025"/>
+    <rect x="490" y="198" width="24" height="32" fill="#8b5838"/>
+    <rect x="462" y="170" width="22" height="20" fill="#b8d8f0"/>
+    <rect x="524" y="170" width="22" height="20" fill="#b8d8f0"/>
+    <ellipse cx="432" cy="175" rx="13" ry="42" fill="#224818"/>
+    <ellipse cx="412" cy="180" rx="11" ry="36" fill="#2a5820"/>
+    <ellipse cx="580" cy="168" rx="13" ry="44" fill="#224818"/>
+    <circle cx="100" cy="60" r="18" fill="white" opacity="0.5"/>
+    <circle cx="160" cy="45" r="24" fill="white" opacity="0.45"/>
+    <circle cx="220" cy="55" r="15" fill="white" opacity="0.4"/>
+  `,
+  Egypt: `
+    <defs>
+      <linearGradient id="s" x1="0" y1="0" x2="0" y2="1">
+        <stop offset="0%" stop-color="#440800"/><stop offset="35%" stop-color="#aa2800"/><stop offset="65%" stop-color="#e87020"/><stop offset="100%" stop-color="#f8c850"/>
+      </linearGradient>
+    </defs>
+    <rect width="680" height="320" fill="url(#s)"/>
+    <circle cx="340" cy="285" r="65" fill="#f8d060" opacity="0.22"/>
+    <circle cx="340" cy="285" r="45" fill="#f8c840" opacity="0.18"/>
+    <rect x="0" y="255" width="680" height="70" fill="#c89040"/>
+    <ellipse cx="100" cy="265" rx="165" ry="32" fill="#d4a850"/>
+    <ellipse cx="580" cy="272" rx="148" ry="30" fill="#c09040"/>
+    <ellipse cx="340" cy="258" rx="240" ry="20" fill="#d0a048"/>
+    <polygon points="165,255 280,92 395,255" fill="#d8a840" stroke="#c09030" stroke-width="1"/>
+    <polygon points="218,255 280,120 342,255" fill="#c89830" opacity="0.65"/>
+    <polygon points="300,255 388,118 476,255" fill="#c89838" stroke="#b08828" stroke-width="1"/>
+    <polygon points="338,255 388,140 438,255" fill="#b88828" opacity="0.62"/>
+    <polygon points="430,255 492,170 554,255" fill="#c09038" stroke="#a88028" stroke-width="1"/>
+    <rect x="110" y="238" width="56" height="20" fill="#c89840" rx="6"/>
+    <ellipse cx="110" cy="238" rx="13" ry="15" fill="#d4a848"/>
+    <ellipse cx="80" cy="252" rx="22" ry="11" fill="#7a4818"/>
+    <ellipse cx="67" cy="246" rx="11" ry="10" fill="#7a4818"/>
+    <rect x="75" y="242" width="9" height="20" fill="#7a4818" rx="3"/>
+    <ellipse cx="580" cy="252" rx="20" ry="10" fill="#7a4818"/>
+    <ellipse cx="566" cy="246" rx="10" ry="9" fill="#7a4818"/>
+    <rect x="574" y="242" width="8" height="19" fill="#7a4818" rx="3"/>
+    <circle cx="120" cy="32" r="2.5" fill="white" opacity="0.85"/>
+    <circle cx="200" cy="18" r="2" fill="white" opacity="0.78"/>
+    <circle cx="480" cy="28" r="2.5" fill="white" opacity="0.82"/>
+    <circle cx="560" cy="12" r="1.8" fill="white" opacity="0.7"/>
+    <circle cx="320" cy="22" r="2" fill="white" opacity="0.75"/>
+    <circle cx="420" cy="8" r="1.5" fill="white" opacity="0.68"/>
+    <circle cx="60" cy="15" r="2" fill="white" opacity="0.72"/>
+  `,
+  Norway: `
+    <defs>
+      <linearGradient id="s" x1="0" y1="0" x2="0" y2="1">
+        <stop offset="0%" stop-color="#050818"/><stop offset="40%" stop-color="#0a1a38"/><stop offset="100%" stop-color="#0d2848"/>
+      </linearGradient>
+    </defs>
+    <rect width="680" height="320" fill="url(#s)"/>
+    <ellipse cx="340" cy="140" rx="250" ry="120" fill="#00cc44" opacity="0.12"/>
+    <path d="M 40,180 Q 120,50 200,100 Q 280,150 340,40 Q 400,150 460,80 Q 520,140 640,60" fill="none" stroke="#00ee55" stroke-width="3" opacity="0.55"/>
+    <path d="M 40,200 Q 120,70 200,118 Q 280,170 340,58 Q 400,168 460,98 Q 520,158 640,78" fill="none" stroke="#44ddaa" stroke-width="2" opacity="0.42"/>
+    <path d="M 40,215 Q 120,88 200,132 Q 280,188 340,72 Q 400,185 460,112 Q 520,172 640,95" fill="none" stroke="#88aaff" stroke-width="1.5" opacity="0.32"/>
+    <polygon points="0,320 0,230 80,180 130,200 130,320" fill="#1a1a28"/>
+    <polygon points="100,320 100,210 175,155 230,175 230,320" fill="#222230"/>
+    <polygon points="450,320 450,215 540,158 600,178 600,320" fill="#1a1a28"/>
+    <polygon points="550,320 550,225 640,172 680,185 680,320" fill="#222230"/>
+    <rect x="0" y="285" width="680" height="40" fill="#1e1e2e" opacity="0.9"/>
+    <rect x="0" y="295" width="680" height="35" fill="#2a3a5a" opacity="0.65"/>
+    <rect x="0" y="308" width="680" height="20" fill="#3a5070" opacity="0.5"/>
+    <rect x="195" y="245" width="55" height="38" fill="#c83818"/>
+    <rect x="202" y="252" width="14" height="14" fill="#88b8d8"/>
+    <rect x="222" y="252" width="14" height="14" fill="#88b8d8"/>
+    <polygon points="190,245 278,245 234,218" fill="#4a3020"/>
+    <rect x="230" y="245" width="12" height="38" fill="#8a5828"/>
+    <circle cx="80" cy="22" r="2" fill="white" opacity="0.9"/>
+    <circle cx="180" cy="12" r="1.5" fill="white" opacity="0.8"/>
+    <circle cx="300" cy="28" r="2.2" fill="white" opacity="0.85"/>
+    <circle cx="420" cy="10" r="1.8" fill="white" opacity="0.75"/>
+    <circle cx="520" cy="20" r="2" fill="white" opacity="0.8"/>
+    <circle cx="620" cy="15" r="1.5" fill="white" opacity="0.7"/>
+    <circle cx="145" cy="18" r="1.5" fill="white" opacity="0.72"/>
+    <circle cx="365" cy="8" r="1.8" fill="white" opacity="0.78"/>
+  `,
+  Australia: `
+    <defs>
+      <linearGradient id="s" x1="0" y1="0" x2="0" y2="1">
+        <stop offset="0%" stop-color="#6a1800"/><stop offset="45%" stop-color="#c84000"/><stop offset="80%" stop-color="#e87820"/><stop offset="100%" stop-color="#f0a840"/>
+      </linearGradient>
+    </defs>
+    <rect width="680" height="320" fill="url(#s)"/>
+    <ellipse cx="340" cy="260" rx="190" ry="72" fill="#e85010" opacity="0.18"/>
+    <rect x="0" y="260" width="680" height="65" fill="#b03020"/>
+    <ellipse cx="340" cy="262" rx="520" ry="20" fill="#c84030" opacity="0.55"/>
+    <rect x="0" y="278" width="680" height="50" fill="#a02818" opacity="0.7"/>
+    <ellipse cx="340" cy="215" rx="98" ry="80" fill="#d04820"/>
+    <ellipse cx="340" cy="215" rx="78" ry="62" fill="#c84020"/>
+    <ellipse cx="325" cy="200" rx="55" ry="42" fill="#e05828" opacity="0.7"/>
+    <polygon points="280,245 340,148 400,245" fill="#cc4018" opacity="0.4"/>
+    <rect x="74" y="235" width="4" height="20" fill="#806040"/>
+    <rect x="88" y="228" width="4" height="27" fill="#806040"/>
+    <rect x="102" y="233" width="4" height="22" fill="#806040"/>
+    <rect x="574" y="237" width="4" height="21" fill="#806040"/>
+    <rect x="588" y="230" width="4" height="28" fill="#806040"/>
+    <rect x="602" y="235" width="4" height="23" fill="#806040"/>
+    <circle cx="580" cy="38" r="22" fill="#f8d060" opacity="0.9"/>
+    <circle cx="580" cy="38" r="16" fill="#f8e078" opacity="0.7"/>
+    <circle cx="30" cy="22" r="1.8" fill="white" opacity="0.8"/>
+    <circle cx="120" cy="15" r="1.5" fill="white" opacity="0.7"/>
+    <circle cx="220" cy="25" r="2" fill="white" opacity="0.78"/>
+  `,
+  India: `
+    <defs>
+      <linearGradient id="s" x1="0" y1="0" x2="0" y2="1">
+        <stop offset="0%" stop-color="#e87838"/><stop offset="50%" stop-color="#f0c070"/><stop offset="100%" stop-color="#f8e8b0"/>
+      </linearGradient>
+    </defs>
+    <rect width="680" height="320" fill="url(#s)"/>
+    <circle cx="340" cy="62" r="52" fill="#ffe8b0" opacity="0.85"/>
+    <circle cx="340" cy="62" r="38" fill="#ffd880" opacity="0.65"/>
+    <ellipse cx="340" cy="380" rx="460" ry="80" fill="#c8b070" opacity="0.8"/>
+    <rect x="0" y="270" width="680" height="60" fill="#b8a060" opacity="0.7"/>
+    <polygon points="225,265 340,95 455,265" fill="white" opacity="0.95"/>
+    <polygon points="260,265 340,118 420,265" fill="#f8f0e0" opacity="0.8"/>
+    <rect x="285" y="218" width="110" height="48" fill="white" opacity="0.92"/>
+    <rect x="298" y="218" width="18" height="18" fill="#88b8d8" opacity="0.9"/>
+    <rect x="320" y="218" width="18" height="18" fill="#88b8d8" opacity="0.9"/>
+    <rect x="342" y="218" width="18" height="18" fill="#88b8d8" opacity="0.9"/>
+    <rect x="364" y="218" width="18" height="18" fill="#88b8d8" opacity="0.9"/>
+    <rect x="309" y="238" width="62" height="28" fill="#c0a870"/>
+    <polygon points="275,218 405,218 340,185" fill="white" opacity="0.9"/>
+    <rect x="136" y="232" width="5" height="23" fill="#508010"/>
+    <rect x="148" y="228" width="5" height="27" fill="#608018"/>
+    <rect x="160" y="235" width="5" height="20" fill="#508010"/>
+    <rect x="520" y="234" width="5" height="24" fill="#508010"/>
+    <rect x="532" y="230" width="5" height="28" fill="#608018"/>
+    <rect x="544" y="237" width="5" height="21" fill="#508010"/>
+    <circle cx="60" cy="45" r="20" fill="white" opacity="0.55"/>
+    <circle cx="110" cy="32" r="28" fill="white" opacity="0.5"/>
+    <circle cx="162" cy="48" r="18" fill="white" opacity="0.45"/>
+  `,
+  default: `
+    <defs>
+      <linearGradient id="s" x1="0" y1="0" x2="0" y2="1">
+        <stop offset="0%" stop-color="#4488cc"/><stop offset="100%" stop-color="#aad4ee"/>
+      </linearGradient>
+    </defs>
+    <rect width="680" height="320" fill="url(#s)"/>
+    <ellipse cx="340" cy="370" rx="460" ry="90" fill="#3a7a30"/>
+    <polygon points="80,300 210,115 340,300" fill="#2a6a20"/>
+    <polygon points="240,300 355,132 470,300" fill="#1a5a10"/>
+    <polygon points="390,300 495,145 600,300" fill="#2a6a20"/>
+    <ellipse cx="100" cy="62" rx="40" ry="25" fill="white" opacity="0.85"/>
+    <ellipse cx="168" cy="48" rx="52" ry="30" fill="white" opacity="0.8"/>
+    <ellipse cx="240" cy="65" rx="35" ry="22" fill="white" opacity="0.75"/>
+  `
+};
+
+const svg = document.getElementById('world-map');
+COUNTRIES.forEach(c => {
+  const g = document.createElementNS("http://www.w3.org/2000/svg","g");
+  g.setAttribute("class","cpin");
+  g.setAttribute("transform",`translate(${c.x},${c.y})`);
+
+  const ring = document.createElementNS("http://www.w3.org/2000/svg","circle");
+  ring.setAttribute("class","ring");
+  ring.setAttribute("r","18");
+  ring.innerHTML = `<animate attributeName="r" values="8;20;8" dur="2.4s" repeatCount="indefinite"/><animate attributeName="opacity" values="0.7;0;0.7" dur="2.4s" repeatCount="indefinite"/>`;
+  ring.setAttribute("fill","none");
+  ring.setAttribute("stroke","#d4b06a");
+  ring.setAttribute("stroke-width","1");
+
+  const dot = document.createElementNS("http://www.w3.org/2000/svg","circle");
+  dot.setAttribute("class","dot");
+  dot.setAttribute("r","6");
+
+  const tw = c.he.length * 8 + 20;
+  const lbg = document.createElementNS("http://www.w3.org/2000/svg","rect");
+  lbg.setAttribute("class","lbg");
+  lbg.setAttribute("x", -tw/2);
+  lbg.setAttribute("y","-30");
+  lbg.setAttribute("width", tw);
+  lbg.setAttribute("height","18");
+
+  const ltxt = document.createElementNS("http://www.w3.org/2000/svg","text");
+  ltxt.setAttribute("class","ltxt");
+  ltxt.setAttribute("y","-16");
+  ltxt.textContent = c.he;
+
+  g.appendChild(ring);
+  g.appendChild(lbg);
+  g.appendChild(dot);
+  g.appendChild(ltxt);
+
+  g.addEventListener("click", () => openCard(c));
+  svg.appendChild(g);
+});
+
+function openCard(c) {
+  document.getElementById('world-map').classList.add('dimmed');
+  const overlay = document.getElementById('overlay');
+  const card = document.getElementById('card');
+  card.classList.remove('closing');
+
+  document.getElementById('country-he').textContent = c.he;
+  document.getElementById('country-en').textContent = c.en.toUpperCase();
+  document.getElementById('stamp-emoji').textContent = c.em;
+  document.getElementById('msg-text').textContent = MESSAGES[c.en] || "שלום מקצה העולם! המקום הזה מדהים.";
+  document.getElementById('postmark').querySelector('.pm-top').textContent = c.en.toUpperCase().slice(0,6);
+
+  const svgEl = document.getElementById('card-img-svg');
+  const loader = document.getElementById('loader');
+  svgEl.style.display = 'none';
+  loader.style.display = 'flex';
+  overlay.classList.add('open');
+
+  setTimeout(() => {
+    svgEl.innerHTML = SCENES[c.en] || SCENES.default;
+    svgEl.style.display = 'block';
+    loader.style.display = 'none';
+  }, 900);
+}
+
+function closeCard() {
+  const card = document.getElementById('card');
+  card.classList.add('closing');
+  setTimeout(() => {
+    document.getElementById('overlay').classList.remove('open');
+    document.getElementById('world-map').classList.remove('dimmed');
+  }, 280);
+}
+
+document.addEventListener('keydown', e => { if(e.key==='Escape') closeCard(); });
+
+let pan=false, sx=0, sy=0, vx=0, vy=0;
+const wrap = document.getElementById('map-wrap');
+wrap.addEventListener('mousedown', e => {
+  if(e.target.closest('.cpin')) return;
+  pan=true; sx=e.clientX-vx; sy=e.clientY-vy;
+});
+window.addEventListener('mousemove', e => {
+  if(!pan) return;
+  vx = Math.max(-350, Math.min(50, e.clientX-sx));
+  vy = Math.max(-200, Math.min(120, e.clientY-sy));
+  svg.style.transform = `translate(${vx}px,${vy}px)`;
+});
+window.addEventListener('mouseup', () => pan=false);
+</script>
+</body>
+</html>
